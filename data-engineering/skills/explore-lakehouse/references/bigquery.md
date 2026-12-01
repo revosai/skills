@@ -82,4 +82,8 @@ GoogleSQL (standard SQL). What differs from Postgres and SQL Server:
 | JSON field | `JSON_VALUE(col, '$.a.b')` |
 | String concat | `CONCAT(a, b)` or `a \|\| b` |
 | Row limit | `LIMIT 5` |
+| Divide, NULL on zero | `SAFE_DIVIDE(a, b)` |
+| Aggregate strings | `STRING_AGG(x, ', ')` |
+| Unnest a JSON array | `UNNEST(JSON_VALUE_ARRAY(col))` |
+| List a dataset's tables/columns | `` `<dataset>.INFORMATION_SCHEMA.TABLES` `` / `.COLUMNS` |
 | Types | `INT64`, `FLOAT64`, `NUMERIC`, `STRING`, `BOOL`, `DATE`, `TIMESTAMP` |

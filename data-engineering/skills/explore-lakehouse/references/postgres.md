@@ -17,10 +17,14 @@ echo "Schema:   $REVOS_DB_SCHEMA"
 
 ## Commands
 
-List tables in the organization's schema:
+List tables and views in the organization's schema (dbt models are often views):
 
 ```bash
-psql -c "\dt $REVOS_DB_SCHEMA.*"
+psql -c "
+SELECT table_name, table_type
+FROM information_schema.tables
+WHERE table_schema = '$REVOS_DB_SCHEMA'
+ORDER BY table_name"
 ```
 
 Inspect a table schema (filter out internal columns):
@@ -73,4 +77,9 @@ PostgreSQL. What differs from BigQuery:
 | JSON field | `col ->> 'a'` (text), `col -> 'a' ->> 'b'` for nested; `col::jsonb` first if it is text |
 | String concat | `a \|\| b` or `concat(a, b)` (NULL-safe) |
 | Row limit | `LIMIT 5` |
+| Divide, NULL on zero | `a / NULLIF(b, 0)` (BigQuery: `SAFE_DIVIDE(a, b)`) |
+| Aggregate strings | `string_agg(x, ', ')` |
+| Unnest a JSON array | `CROSS JOIN LATERAL jsonb_array_elements_text(col::jsonb) AS e(value)` (BigQuery: `UNNEST(JSON_VALUE_ARRAY(col))`) |
+| List a schema's tables/columns | `information_schema.tables` / `.columns` `WHERE table_schema = '<schema>'` (BigQuery: `` `<dataset>.INFORMATION_SCHEMA.TABLES` ``) |
+| Booleans | `true` / `false` |
 | Types | `bigint`, `double precision`, `numeric`, `text`, `boolean`, `date`, `timestamp[tz]` |

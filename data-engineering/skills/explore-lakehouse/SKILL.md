@@ -24,7 +24,10 @@ echo "${REVOS_WAREHOUSE_ENGINE:-bigquery}"
 ```
 
 `REVOS_WAREHOUSE_ENGINE` is set by the dev container (`revos init`). A project scaffolded
-before it existed has none, and is on BigQuery.
+before it existed has none, and is on BigQuery. Any other value than the three below: stop and
+tell the user this skill does not know that warehouse yet. On Postgres or SQL Server, an empty
+`$REVOS_DB_SCHEMA` means the dev container is missing its environment: stop and tell the user
+to rebuild it (or re-run `revos init`), rather than reporting an empty warehouse.
 
 Then read the reference for that engine — it has the commands for listing tables, a table's
 schema, sample rows, row counts and null rates, and the SQL dialect notes the other skills
@@ -54,6 +57,9 @@ dev container. Say so and stop.
 2. If it is empty (no tables), tell the user:
    - They can add data sources by running `revos sources create` to open the RevOS UI
    - They can view existing sources with `revos sources list`
+   - If those commands fail because the install syncs no sources (some installs on Postgres or
+     SQL Server), the data arrives through the customer's own loading process instead — say so
+     rather than pointing at `revos sources`
    - Stop here — no further exploration is possible without data
 3. Infer the data source and domain from table name prefixes (e.g. `salesforce_*`, `stripe_*`, `hubspot_*`)
 4. Group tables by source/domain
@@ -79,7 +85,7 @@ dev container. Say so and stop.
    - **Relationship columns:** foreign keys linking to other objects
    - **Core metric columns:** amounts, statuses, stages, owner assignments
 4. Run a single null-count query per table covering those columns (the reference has the form for your engine)
-5. Where a source uses an `archived` / `is_deleted` flag, filter it out: `WHERE archived = false OR archived IS NULL`
+5. Where a source uses an `archived` / `is_deleted` flag, filter it out: `WHERE archived = false OR archived IS NULL` (on SQL Server: `archived = 0`)
 6. Present results per table:
 
 | Field | Nulls | % Missing | Status       |

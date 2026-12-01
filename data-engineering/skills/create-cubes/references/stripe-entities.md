@@ -5,7 +5,7 @@
 ## Table naming
 
 Airbyte syncs Stripe tables with a configurable prefix (default: `stripe_`).
-Inspect the BigQuery dataset to confirm:
+Inspect the organization's schema to confirm:
 
 ```sql
 SELECT table_name FROM `<dataset>.INFORMATION_SCHEMA.TABLES`

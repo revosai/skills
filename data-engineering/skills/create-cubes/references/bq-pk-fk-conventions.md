@@ -98,7 +98,7 @@ Rule of thumb: `JSON_VALUE_ARRAY` for scalar arrays, `JSON_QUERY_ARRAY` for obje
 | `sql_table: "\`<dataset>.<table>\`"`           | Raw table, no transformation needed    |
 | `sql: "SELECT ... FROM \`<dataset>.<table>\`"` | Derived view (UNNEST, JOIN, aggregate) |
 
-Always wrap BigQuery table names in backticks inside YAML. In YAML double-quoted
+On BigQuery, wrap table names in backticks inside YAML; on Postgres and SQL Server use the `sql_table` form in SKILL.md. In YAML double-quoted
 strings you must escape backticks: `"\`dataset.table\`"`. In block scalars (`>`or`|`) no escaping needed:
 
 ```yaml

@@ -26,10 +26,11 @@ echo "Schema:   $REVOS_DB_SCHEMA"
 
 ## Commands
 
-List tables in the organization's schema:
+List tables and views in the organization's schema (dbt models are often views):
 
 ```bash
-q "SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('$REVOS_DB_SCHEMA') ORDER BY name"
+q "SELECT TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES
+   WHERE TABLE_SCHEMA = '$REVOS_DB_SCHEMA' ORDER BY TABLE_NAME"
 ```
 
 Inspect a table schema (filter out internal columns):
@@ -79,5 +80,9 @@ T-SQL. What differs from BigQuery:
 | JSON field | `JSON_VALUE(col, '$.a.b')` |
 | String concat | `CONCAT(a, b)` (NULL-safe) or `a + b` |
 | Row limit | `SELECT TOP 5 …` (no `LIMIT`) |
+| Divide, NULL on zero | `a / NULLIF(b, 0)` (BigQuery: `SAFE_DIVIDE(a, b)`) |
+| Aggregate strings | `STRING_AGG(x, ', ')` |
+| Unnest a JSON array | `CROSS APPLY OPENJSON(col) AS e` → `e.value` (BigQuery: `UNNEST(JSON_VALUE_ARRAY(col))`) |
+| List a schema's tables/columns | `INFORMATION_SCHEMA.TABLES` / `.COLUMNS` `WHERE TABLE_SCHEMA = '<schema>'` (BigQuery: `` `<dataset>.INFORMATION_SCHEMA.TABLES` ``) |
 | Booleans | no boolean type: `bit` (1/0); compare with `= 1` |
 | Types | `bigint`, `float`, `decimal(p,s)`, `nvarchar(max)`, `bit`, `date`, `datetime2` |

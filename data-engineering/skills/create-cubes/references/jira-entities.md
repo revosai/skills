@@ -5,7 +5,7 @@
 ## Table naming
 
 Airbyte syncs Jira tables with a configurable prefix (default: `jira_`).
-Inspect the BigQuery dataset to find the actual prefix:
+Inspect the organization's schema to find the actual prefix:
 
 ```sql
 SELECT table_name FROM `<dataset>.INFORMATION_SCHEMA.TABLES`
