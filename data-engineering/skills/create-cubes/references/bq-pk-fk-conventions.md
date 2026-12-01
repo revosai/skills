@@ -1,5 +1,7 @@
 # BigQuery PK / FK Conventions
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 Conventions and patterns for primary keys, foreign keys, and type handling in
 BigQuery-backed Cube.dev cube definitions.
 

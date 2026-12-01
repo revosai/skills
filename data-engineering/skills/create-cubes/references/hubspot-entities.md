@@ -1,5 +1,7 @@
 # HubSpot Entities Reference
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 ## Table naming
 
 Airbyte syncs HubSpot tables with a configurable prefix (default: `hubspot_`).

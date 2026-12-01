@@ -7,13 +7,9 @@ description: Create new dbt transformations (silver/gold models) in the RevOS db
 
 Use this skill to generate SQL models, declare sources, update `schema.yml`, and validate models with `dbt run` / `dbt test`.
 
-For BigQuery exploration (listing datasets, inspecting raw tables, previewing rows, null rates), load the `explore-lakehouse` skill. If that skill is not installed, fall back to:
+Load the `explore-lakehouse` skill first. It says which warehouse this project is on (BigQuery, Postgres or SQL Server — `${REVOS_WAREHOUSE_ENGINE:-bigquery}`), how to inspect raw tables there, and that engine's SQL dialect in `explore-lakehouse/references/<engine>.md`. **Write every model in that engine's dialect**: the SQL examples in this skill are BigQuery's, and the reference says what to use instead on Postgres and SQL Server. Prefer dbt's cross-database macros where one exists (`{{ dbt.safe_cast(...) }}`, `{{ dbt.date_trunc(...) }}`, `{{ dbt.concat(...) }}`, `{{ dbt.type_string() }}`): the same model then runs on every engine. (On Postgres `dbt.safe_cast` is a plain cast — guard values that may not parse, as the reference shows.)
 
-```bash
-bq show --format=prettyjson $REVOS_BQ_DATASET.<table>
-```
-
-Warn the user: "The `explore-lakehouse` skill is not installed — using `bq show` as a fallback. Install it for richer schema exploration."
+If `explore-lakehouse` is not installed, tell the user — "The `explore-lakehouse` skill is not installed; install it for schema exploration on your warehouse" — and inspect tables with dbt instead: `dbt show --inline "select * from {{ source('bronze', '<table>') }}" --limit 5`.
 
 ---
 
@@ -31,12 +27,12 @@ When layer is not obvious from context, ask (see Checkpoint 1).
 
 Raw tables loaded into the warehouse by your ingestion pipeline are not dbt models. Declare them as dbt sources so silver models can reference them with `{{ source() }}`.
 
-Sources are declared in `dbt/models/bronze/schema.yml` under a `sources:` block using `schema` (the BigQuery dataset):
+Sources are declared in `dbt/models/bronze/schema.yml` under a `sources:` block using `schema` — the organization's schema, which is the target's own (the dataset on BigQuery):
 
 ```yaml
 sources:
   - name: bronze
-    schema: "{{ env_var('REVOS_BQ_DATASET') }}"
+    schema: "{{ target.schema }}"
     tables:
       - name: hubspot_contacts
 ```
@@ -48,7 +44,9 @@ Reference in silver SQL:
 SELECT * FROM {{ source('bronze', 'hubspot_contacts') }}
 ```
 
-`{{ source('bronze', 'hubspot_contacts') }}` resolves to `${REVOS_BQ_DATASET}.hubspot_contacts` — the same dataset where raw tables live — so silver has direct access without a bronze SQL view in between.
+`{{ source('bronze', 'hubspot_contacts') }}` resolves to `<organization's schema>.hubspot_contacts` — the same schema (BigQuery: dataset) where raw tables live — so silver has direct access without a bronze SQL view in between.
+
+A `schema.yml` written before this convention may say `schema: "{{ env_var('REVOS_BQ_DATASET') }}"`. That still works on BigQuery; on Postgres and SQL Server the variable does not exist and `dbt parse` fails — replace it with `"{{ target.schema }}"`.
 
 See [schema-conventions.md](references/schema-conventions.md) for the full declaration pattern.
 
@@ -60,9 +58,9 @@ Inherited globally from `dbt_project.yml` — do not add `{{ config(materialized
 
 One shared file per layer at `dbt/models/<layer>/schema.yml`. Append new models; never create per-model YAML files. See [schema-conventions.md](references/schema-conventions.md) for full examples and composite-PK / dbt-utils patterns.
 
-## Resolving Physical BigQuery Tables
+## Resolving Physical Tables
 
-Materialized table lives at: `$REVOS_BQ_DATASET.<model_name>`
+A materialized model lives in the organization's schema: `$REVOS_BQ_DATASET.<model_name>` on BigQuery, `$REVOS_DB_SCHEMA.<model_name>` on Postgres and SQL Server.
 
 **When to use `{{ ref() }}` vs. `{{ source() }}`:**
 

@@ -1,5 +1,7 @@
 # Key Detection Patterns
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 ## Table of Contents
 
 - [Primary Key Patterns](#primary-key-patterns)

@@ -1,5 +1,7 @@
 # Cube Examples
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 ## Table of Contents
 
 - [Standard Cube](#standard-cube)
@@ -331,11 +333,12 @@ spec:
 ## Type Mapping
 
 ```text
-STRING / VARCHAR / TEXT        -> string
-INTEGER / FLOAT / NUMERIC      -> number
-BOOLEAN / BOOL                 -> boolean
-DATE / DATETIME / TIMESTAMP    -> time
-JSON / ARRAY / STRUCT          -> string (or skip if not queryable)
+STRING / VARCHAR / TEXT / NVARCHAR                 -> string
+INT64 / INTEGER / BIGINT / FLOAT / NUMERIC / DECIMAL
+  / DOUBLE PRECISION                                -> number
+BOOLEAN / BOOL / BIT (SQL Server)                   -> boolean
+DATE / DATETIME / DATETIME2 / TIMESTAMP[TZ]         -> time
+JSON / JSONB / ARRAY / STRUCT                       -> string (or skip if not queryable)
 ```
 
 ---

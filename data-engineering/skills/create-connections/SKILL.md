@@ -23,6 +23,7 @@ The hard part is **stream selection** and **sync-mode choice**, not the YAML sha
 
 - The Source already exists on the server (you'll get its `id` via `revos sources list`). If the user wants to ingest from a source that isn't created yet, stop and tell them to run `revos sources create` first — source configuration (connector picker, credentials, OAuth) lives in the RevOS UI. Once the user confirms they've returned from the UI, **re-run `revos connections list --json` and `revos sources list --json` before continuing** — the UI may have auto-created a connection for the new source. If a matching connection already exists, offer to pull it with `revos pull` rather than authoring a duplicate.
 - `revos auth status` shows authenticated. If not, ask the user to run `revos auth login`.
+- The install syncs sources at all. Some installs (often on Postgres or SQL Server) load the warehouse with the customer's own tooling instead: there `revos sources list` and `revos connections list` fail with an error naming no workspace for the organization. Tell the user this install does not sync sources through RevOS — their data arrives through their own loading process into their schema — and stop; there is no Connection to write.
 
 ---
 
@@ -181,7 +182,7 @@ Notes:
 - Omit `cursorField` and `primaryKey` for `full_refresh_overwrite`. Omit only `cursorField` for `full_refresh_overwrite_deduped`. CLI validation rejects missing required fields at apply time, so keep this clean.
 - Don't set `metadata.id` or `spec.prefix` — both are filled in by `revos apply` on first create.
 
-**Stream mappers** (`streams[].mappers`) are server-side transformations applied before rows land in BigQuery — hashing PII, renaming columns, dropping fields, filtering rows, encrypting values. Default to a clean sync without them. Load [references/mappers.md](references/mappers.md) when either:
+**Stream mappers** (`streams[].mappers`) are server-side transformations applied before rows land in the warehouse — hashing PII, renaming columns, dropping fields, filtering rows, encrypting values. Default to a clean sync without them. Load [references/mappers.md](references/mappers.md) when either:
 
 - The user mentions masking, hashing, PII, renaming, dropping a column, filtering rows, or encryption.
 - A selected stream's `propertyFields` includes obviously sensitive columns (`email`, `phone`, `ssn`, `ip_address`, full-name pairs, payment fields). In that case load the reference, then proactively suggest a mapper with the field name and rationale, and ask the user to confirm before adding it. Don't quietly insert mappers — masking the wrong field corrupts analysis.

@@ -1,5 +1,7 @@
 # Join Validation SQL Templates
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 All queries use the literal `<dataset>` value resolved at the start of Phase 2. Substitute the placeholder before executing.
 
 ## Table of Contents

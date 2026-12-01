@@ -31,14 +31,14 @@ models:
 declares raw tables as dbt sources so that silver models can reference them
 with `{{ source('bronze', '<table>') }}`.
 
-`schema` maps to the BigQuery dataset (`REVOS_BQ_DATASET`):
+`schema` is the organization's schema — the target's own, so the same line works on BigQuery (the dataset), Postgres and SQL Server:
 
 ```yaml
 version: 2
 
 sources:
   - name: bronze
-    schema: "{{ env_var('REVOS_BQ_DATASET') }}"
+    schema: "{{ target.schema }}"
     tables:
       - name: hubspot_contacts
       - name: hubspot_deals

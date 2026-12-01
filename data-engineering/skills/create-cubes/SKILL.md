@@ -11,15 +11,20 @@ description: >
 ## Skill Dependencies
 
 This skill delegates dbt-related knowledge to `create-dbt-transformations`:
-project layout, finding gold models, resolving dbt model names to BigQuery table references,
+project layout, finding gold models, resolving dbt model names to warehouse table references,
 creating bridge models from JSON arrays, and dbt validation commands.
 
 If `create-dbt-transformations` is not installed: discover gold models directly via
 `find dbt/models/gold -name "*.sql"` and skip bridge model delegation.
 Warn the user: "The `create-dbt-transformations` skill is not installed — bridge model creation and dbt validation are limited."
 
-If BigQuery exploration is needed (listing tables, inspecting schemas, previewing rows),
-load the `explore-lakehouse` skill on demand.
+Load the `explore-lakehouse` skill for the warehouse: which engine this project is on
+(BigQuery, Postgres or SQL Server — `${REVOS_WAREHOUSE_ENGINE:-bigquery}`), how to list tables,
+inspect schemas and run the validation queries there, and that engine's SQL dialect in
+`explore-lakehouse/references/<engine>.md`. Cube passes a cube's SQL (`sql_table`,
+`refresh_key.sql`, `sql:` on dimensions and measures) to the warehouse as written, so **write it
+in the engine's dialect**. The SQL in this skill's references is BigQuery's; translate it with
+the dialect table.
 
 ---
 
@@ -43,12 +48,12 @@ The cube identifier is **`spec.name`** (the Cube.dev `definition.name`) — the 
 
 ```text
 gold SQL file:     dbt/models/gold/gold_hubspot_companies.sql
-BigQuery table:    gold_hubspot_companies
+warehouse table:   gold_hubspot_companies
 cube file:         cubes/hubspot-companies.yml
 metadata.name:     hubspot-companies     (local slug — kebab-case)
 spec.name:         hubspot_companies     (cube identifier — snake_case, required)
 join reference:    ${hubspot_companies}  (references spec.name)
-sql_table:         "`<dataset>.gold_hubspot_companies`"
+sql_table:         "`<dataset>.gold_hubspot_companies`"     (BigQuery; see below for the others)
 ```
 
 Same rule for bridge cubes: `gold_deals_companies` -> cube name `deals_companies`, file `cubes/deals_companies.yml`.
@@ -57,11 +62,13 @@ Same rule for bridge cubes: `gold_deals_companies` -> cube name `deals_companies
 
 Reference the physical warehouse table directly. Cube does not understand Jinja — never use `dbt ref()`.
 
-Use the literal `dataset` value resolved in Phase 2. Wrap in BigQuery backticks:
+Use the literal organization schema resolved in Phase 2, quoted the way the engine quotes:
 
-```yaml
-sql_table: "`<dataset>.gold_hubspot_companies`"
-```
+| Engine | `sql_table` |
+|---|---|
+| `bigquery` | ``sql_table: "`<dataset>.gold_hubspot_companies`"`` |
+| `postgres` | `sql_table: '"<schema>"."gold_hubspot_companies"'` |
+| `mssql` | `sql_table: "[<schema>].[gold_hubspot_companies]"` |
 
 Apply the same fully qualified format in `refresh_key.sql`.
 
@@ -112,13 +119,19 @@ Follow these phases in order. Do not skip ahead.
 
 ### Resolve Environment Variables First
 
-Before any SQL or YAML generation, resolve `$REVOS_BQ_DATASET` to a literal:
+Before any SQL or YAML generation, resolve the organization's schema to a literal — the
+dataset on BigQuery, the schema on Postgres and SQL Server:
 
 ```bash
-echo "DATASET=$REVOS_BQ_DATASET"
+case "${REVOS_WAREHOUSE_ENGINE:-bigquery}" in
+  bigquery) echo "SCHEMA=$REVOS_BQ_DATASET" ;;
+  *)        echo "SCHEMA=$REVOS_DB_SCHEMA" ;;
+esac
 ```
 
-If empty, stop and ask the user to set it. Use this literal everywhere downstream.
+If empty, stop: the project's dev container is missing its environment (rebuild it, or
+re-run `revos init`). Use this literal everywhere downstream; the references call it
+`<dataset>`.
 
 ### Schema Discovery
 
@@ -182,7 +195,7 @@ If no bridge exists and user approves creating one (Checkpoint 2b), delegate to 
 
 ## Phase 4: Validate Candidate Relationships
 
-Verify with SQL against BigQuery that candidate joins work and direction is correct.
+Verify with SQL against the warehouse (run it with the commands in `explore-lakehouse`) that candidate joins work and direction is correct.
 
 For each candidate relationship, validate:
 
@@ -246,7 +259,7 @@ Key rules:
 
 1. **One cube per file, IaC format.** Each cube file is a single document — `apiVersion` / `kind: Cube` / `metadata` / `spec` — with the cube definition flat under `spec` (and `spec.name` set to the identifier). Never wrap with `cubes:` or `views:` at the root.
 2. File name = `metadata.name` (the kebab-case slug, no `gold_` prefix) + `.yml`; `spec.name` is the snake_case identifier.
-3. `sql_table` uses fully qualified BigQuery reference with `gold_` prefix.
+3. `sql_table` uses the fully qualified reference for the engine (table above) with `gold_` prefix.
 4. Every confirmed relationship gets joins in both directions.
 5. Bridge/junction cubes use `public: false`.
 6. Every cube **must** include a SQL-based `refresh_key`. Use `SELECT MAX(<timestamp_col>)` with columns in this priority: `_airbyte_extracted_at` (present on all Airbyte sources), `updated_at`/`modified_at` (CDC streams), `created_at` (insert-only facts). Only use `every: <interval>` as absolute last resort when **no timestamp column exists in the table** — add a YAML comment explaining why (e.g. `# no timestamp column available`).
@@ -315,7 +328,7 @@ custom brand icons the catalog does not cover. Malformed values cause
 ## Phase 9: Validate Generated Files
 
 1. If `create-dbt-transformations` was invoked (bridge model), it already validated dbt models. Otherwise run `dbt parse`.
-2. Verify physical tables exist in BigQuery: `bq show <dataset>.<table_name>`. If missing, document as pending.
+2. Verify physical tables exist in the warehouse (list the organization's tables with `explore-lakehouse`). If missing, document as pending.
 3. Verify generated cube files match conventions: flat YAML, correct naming, correct `sql_table`, all dimensions present, `refresh_key` included, joins in both directions.
 
 ---

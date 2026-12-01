@@ -1,91 +1,57 @@
 ---
 name: explore-lakehouse
 description: >
-  Inspect the RevOS BigQuery lakehouse: list datasets and tables, introspect table schemas
-  and column types, preview sample rows, assess data layers (bronze/silver/gold), and check
-  data completeness and null rates. Required companion skill for create-dbt-transformations
-  and create-cubes — load before generating dbt models or cube definitions to
-  introspect warehouse columns and types. Use when asked to: explore the lakehouse, list
-  BigQuery tables, inspect a table schema, preview data, check raw source tables, assess data
-  quality, check null rates, understand available data, or perform BigQuery schema introspection.
+  Inspect the RevOS warehouse (BigQuery, Postgres or SQL Server — whichever this project's
+  organization uses): list tables, introspect table schemas and column types, preview sample
+  rows, assess data layers (bronze/silver/gold), and check data completeness and null rates.
+  Also the reference for which warehouse engine this project runs on and its SQL dialect.
+  Required companion skill for create-dbt-transformations and create-cubes — load before
+  generating dbt models or cube definitions to introspect warehouse columns and types. Use when
+  asked to: explore the lakehouse or warehouse, list tables, inspect a table schema, preview
+  data, check raw source tables, assess data quality, check null rates, understand available
+  data, or perform schema introspection.
 ---
 
 # Explore Lakehouse
 
-Use `bq` CLI to explore the BigQuery lakehouse for this project.
+## Which warehouse
 
-## Environment
-
-Resolve connection details from env vars before running any command:
-
-```bash
-echo "Project: $GOOGLE_CLOUD_PROJECT"
-echo "Dataset: $REVOS_BQ_DATASET"
-```
-
-- `$GOOGLE_CLOUD_PROJECT` — BQ project ID
-- `$REVOS_BQ_DATASET` — default dataset (may be overridden by user)
-- `INFORMATION_SCHEMA` queries: omit `--location` flag — use plain `bq query --nouse_legacy_sql`
-
-## Commands
-
-List tables in the org's dataset:
+Every command below depends on the engine this project's organization stores its data in.
+Find it first:
 
 ```bash
-bq ls $REVOS_BQ_DATASET
+echo "${REVOS_WAREHOUSE_ENGINE:-bigquery}"
 ```
 
-List all datasets in the project (only if the user explicitly asks):
+`REVOS_WAREHOUSE_ENGINE` is set by the dev container (`revos init`). A project scaffolded
+before it existed has none, and is on BigQuery.
 
-```bash
-bq ls --project_id=$GOOGLE_CLOUD_PROJECT
-```
+Then read the reference for that engine — it has the commands for listing tables, a table's
+schema, sample rows, row counts and null rates, and the SQL dialect notes the other skills
+point to:
 
-Inspect a table schema (filter out internal columns):
+| Engine | Reference | Where the organization's tables are |
+|---|---|---|
+| `bigquery` | [references/bigquery.md](references/bigquery.md) | dataset `$REVOS_BQ_DATASET` in project `$GOOGLE_CLOUD_PROJECT` |
+| `postgres` | [references/postgres.md](references/postgres.md) | schema `$REVOS_DB_SCHEMA` in database `$REVOS_DB_NAME` |
+| `mssql` | [references/mssql.md](references/mssql.md) | schema `$REVOS_DB_SCHEMA` in database `$REVOS_DB_NAME` |
 
-```bash
-bq show --schema --format=prettyjson $REVOS_BQ_DATASET.<table> | python3 -c "
-import json, sys
-cols = json.load(sys.stdin)
-names = [c['name'] for c in cols if not c['name'].startswith('_airbyte')]
-print('\n'.join(names))
-"
-```
+Below, "the organization's schema" means the dataset on BigQuery and the schema on Postgres
+and SQL Server. Look only there unless the user explicitly asks about something else: on
+Postgres and SQL Server the database holds other organizations' schemas too, and they are
+not this project's to read.
 
-Preview sample rows:
-
-```bash
-bq head -n 5 $REVOS_BQ_DATASET.<table>
-```
-
-Get row counts for a list of tables:
-
-```bash
-for table in table1 table2 table3; do
-  echo -n "$table: "
-  bq query --nouse_legacy_sql --format=csv \
-    "SELECT COUNT(*) FROM \`$GOOGLE_CLOUD_PROJECT.$REVOS_BQ_DATASET.$table\`" 2>/dev/null | tail -1
-done
-```
-
-Check null rates on a set of columns:
-
-```bash
-bq query --nouse_legacy_sql "
-SELECT
-  COUNTIF(col1 IS NULL) AS col1_null,
-  COUNTIF(col2 IS NULL) AS col2_null,
-  COUNT(*) AS total
-FROM \`$GOOGLE_CLOUD_PROJECT.$REVOS_BQ_DATASET.<table>\`
-"
-```
+If the connection fails on Postgres or SQL Server (no `REVOS_DB_HOST`, or a login error), the
+warehouse login is missing: the DBA hands it out, and the user sets `REVOS_DB_HOST`,
+`REVOS_DB_PORT`, `REVOS_DB_USER` and `REVOS_DB_PASSWORD` on their machine and rebuilds the
+dev container. Say so and stop.
 
 ## Workflows
 
 ### "What's in my database?" / general overview
 
-1. List tables in the org's dataset: `bq ls $REVOS_BQ_DATASET`
-2. If the dataset is empty (no tables), tell the user:
+1. List the tables in the organization's schema
+2. If it is empty (no tables), tell the user:
    - They can add data sources by running `revos sources create` to open the RevOS UI
    - They can view existing sources with `revos sources list`
    - Stop here — no further exploration is possible without data
@@ -105,14 +71,14 @@ FROM \`$GOOGLE_CLOUD_PROJECT.$REVOS_BQ_DATASET.<table>\`
 
 ### "Is data complete?" / data quality check
 
-1. Get all tables: `bq ls <dataset>`
+1. List the tables in the organization's schema
 2. For each table, fetch its schema to discover actual column names
 3. Identify the business-critical columns from the schema — look for:
    - **Identity/key columns:** anything named `id`, `*_id`, `email`, `name`
    - **Date columns:** `created_at`, `*_date`, `*_at`
    - **Relationship columns:** foreign keys linking to other objects
    - **Core metric columns:** amounts, statuses, stages, owner assignments
-4. Run a single `COUNTIF(col IS NULL)` query per table covering those columns
+4. Run a single null-count query per table covering those columns (the reference has the form for your engine)
 5. Where a source uses an `archived` / `is_deleted` flag, filter it out: `WHERE archived = false OR archived IS NULL`
 6. Present results per table:
 
@@ -126,9 +92,9 @@ Status thresholds: ✅ < 5% · ⚠️ 5–50% · ❌ > 50%
 
 ### "What's in a specific table?"
 
-1. `bq show --schema` — get full column list (omit `_airbyte_*` columns)
-2. `SELECT COUNT(*)` — row count
-3. `bq head -n 5` — sample rows
+1. Its schema — full column list (omit `_airbyte_*` columns)
+2. Its row count
+3. Five sample rows
 4. Identify and highlight the most important business columns from the schema
 
 ## Output rules
