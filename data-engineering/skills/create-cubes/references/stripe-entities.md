@@ -1,9 +1,11 @@
 # Stripe Entities Reference
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 ## Table naming
 
 Airbyte syncs Stripe tables with a configurable prefix (default: `stripe_`).
-Inspect the BigQuery dataset to confirm:
+Inspect the organization's schema to confirm:
 
 ```sql
 SELECT table_name FROM `<dataset>.INFORMATION_SCHEMA.TABLES`

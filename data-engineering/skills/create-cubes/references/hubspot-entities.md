@@ -1,9 +1,11 @@
 # HubSpot Entities Reference
 
+> SQL here is BigQuery's (`` `<dataset>.table` ``, `SAFE_CAST`, `JSON_VALUE`, `COUNTIF`, …). On Postgres or SQL Server, qualify tables and translate functions with the dialect table in `explore-lakehouse/references/<engine>.md`, and use the `sql_table` form from SKILL.md.
+
 ## Table naming
 
 Airbyte syncs HubSpot tables with a configurable prefix (default: `hubspot_`).
-Inspect the BigQuery dataset to identify the actual prefix:
+Inspect the organization's schema to identify the actual prefix:
 
 ```sql
 SELECT table_name FROM `<dataset>.INFORMATION_SCHEMA.TABLES`
@@ -286,4 +288,4 @@ measures:
 2. **JSON_VALUE_ARRAY vs JSON_QUERY_ARRAY** — use `JSON_VALUE_ARRAY` when the array contains scalar strings/ints (association IDs); use `JSON_QUERY_ARRAY` when the array contains JSON objects (deal_pipelines stages).
 3. **deal_pipeline_stages is derived** — uses `sql:` not `sql_table:`. Cannot be used in `revos cubes preview` diff against Airbyte-generated cubes.
 4. **engagements bridge refresh_key** — use the parent engagement table timestamp, not the contact/company/deal table.
-5. **Prefix varies** — always confirm the actual prefix from BigQuery before writing cube files.
+5. **Prefix varies** — always confirm the actual prefix from the warehouse before writing cube files.

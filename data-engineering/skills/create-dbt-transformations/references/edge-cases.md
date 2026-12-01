@@ -31,7 +31,7 @@ exist in dbt/models/. Should I create that model first?
 Declare it under `sources: - name: bronze` in `dbt/models/bronze/schema.yml`
 first (see [schema-conventions.md](schema-conventions.md)), then reference it
 with `{{ source('bronze', '<table>') }}` in the silver model SQL. Do not use
-fully qualified BigQuery names directly — that bypasses dbt's dependency
+fully qualified warehouse names directly — that bypasses dbt's dependency
 graph and source freshness tracking.
 
 ## User asks to create a bronze SQL model

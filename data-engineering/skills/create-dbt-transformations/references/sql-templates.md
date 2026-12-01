@@ -64,10 +64,34 @@ WHERE d.companies IS NOT NULL
 If the silver model for the upstream entity does not exist yet, create it
 first (see edge case: missing upstream model in `edge-cases.md`).
 
+The array functions are the engine's own. The same bridge on Postgres and SQL Server:
+
+```sql
+-- Postgres: the array column holds JSON text
+SELECT DISTINCT
+  d.id AS deal_id,
+  c.company_id,
+  d._airbyte_extracted_at
+FROM {{ ref('silver_hubspot_deals') }} d
+CROSS JOIN LATERAL jsonb_array_elements_text(d.companies::jsonb) AS c(company_id)
+WHERE d.companies IS NOT NULL
+```
+
+```sql
+-- SQL Server
+SELECT DISTINCT
+  d.id AS deal_id,
+  c.value AS company_id,
+  d._airbyte_extracted_at
+FROM {{ ref('silver_hubspot_deals') }} d
+CROSS APPLY OPENJSON(d.companies) AS c
+WHERE d.companies IS NOT NULL
+```
+
 Notes:
 
 1. `SELECT DISTINCT` — a single source row can produce duplicate combinations under some sync patterns.
-2. `WHERE d.<json_array_column> IS NOT NULL` is required — `UNNEST(JSON_VALUE_ARRAY(NULL))` is unsafe.
+2. `WHERE d.<json_array_column> IS NOT NULL` is required — unpacking a NULL array is unsafe on every engine.
 3. Preserve the ingestion timestamp column from upstream for downstream freshness checks.
 4. Composite PK: `(<entity_a>_id, <entity_b>_id)`.
 

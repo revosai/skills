@@ -1,6 +1,6 @@
 # Stream mappers
 
-Stream mappers are **server-side transformations** applied per stream before rows land in BigQuery. They run inside the sync pipeline, so even a direct BigQuery query sees only the transformed values — no way for downstream analysts to bypass them.
+Stream mappers are **server-side transformations** applied per stream before rows land in the warehouse. They run inside the sync pipeline, so even a direct warehouse query sees only the transformed values — no way for downstream analysts to bypass them.
 
 Five mapper types are supported. They're all opt-in: a clean sync needs none of them. Add them only when the user asks for masking, renaming, dropping, filtering, or encryption.
 
@@ -10,7 +10,7 @@ Five mapper types are supported. They're all opt-in: a clean sync needs none of 
 | `field-renaming`  | Rename a column at ingest. Useful when the source field name leaks sensitivity (`ssn` → `ssn_redacted`).            |
 | `field-filtering` | Drop a column entirely. Use when the value should never reach the warehouse (notes, internal flags, free-text PII). |
 | `row-filtering`   | Drop entire rows that match a predicate. Use to exclude test/demo data, soft-deleted rows, internal accounts.       |
-| `encryption`      | Reversible obfuscation. Use when a process downstream of BigQuery needs to recover the plaintext.                   |
+| `encryption`      | Reversible obfuscation. Use when a process downstream of the warehouse needs to recover the plaintext.                   |
 
 Mappers live under `streams[].mappers` as an ordered list. The configuration body always sits under `mapperConfiguration` — that's the schema shape, not a stylistic choice.
 
@@ -49,7 +49,7 @@ streams:
 
 - `targetField`: the source column to hash. Must match a field in `propertyFields`.
 - `method`: one of `MD2`, `MD5`, `SHA-1`, `SHA-224`, `SHA-256`, `SHA-384`, `SHA-512`. MD5/SHA-1 are weak — only use them if the user explicitly asks (e.g. matching an existing hashed dataset).
-- `fieldNameSuffix`: appended to the column name in the destination. So `email` becomes `email_hashed` in BigQuery. Omit if the user wants to replace the column in place — but suffix is the safer default since it makes the transformation visible.
+- `fieldNameSuffix`: appended to the column name in the destination. So `email` becomes `email_hashed` in the warehouse. Omit if the user wants to replace the column in place — but suffix is the safer default since it makes the transformation visible.
 
 ---
 
@@ -71,7 +71,7 @@ Rename runs after hashing — chain them when you want both: hash to `ssn_hashed
 
 ## Field filtering
 
-Drop a column entirely from the destination table. The value never lands in BigQuery.
+Drop a column entirely from the destination table. The value never lands in the warehouse.
 
 ```yaml
 mappers:
@@ -113,7 +113,7 @@ Gotchas:
 
 ## Encryption
 
-Reversible obfuscation. Use only when a process downstream of BigQuery genuinely needs to recover the plaintext — otherwise prefer hashing or filtering.
+Reversible obfuscation. Use only when a process downstream of the warehouse genuinely needs to recover the plaintext — otherwise prefer hashing or filtering.
 
 ```yaml
 mappers:
@@ -149,4 +149,4 @@ mappers:
     mapperConfiguration: { targetField: email } # drop the plaintext column
 ```
 
-This produces only `email_hashed` in BigQuery — the original `email` never lands.
+This produces only `email_hashed` in the warehouse — the original `email` never lands.

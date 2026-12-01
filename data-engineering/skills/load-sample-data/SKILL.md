@@ -1,7 +1,8 @@
 ---
 name: load-sample-data
 description: >
-  Populate a BigQuery dataset with sample data from public datasets using bq cp.
+  Populate a BigQuery dataset with sample data from public datasets using bq cp. BigQuery
+  projects only — on Postgres or SQL Server it says so and points to the alternatives.
   Use when asked to: load sample data, populate the lakehouse, add demo data, seed the dataset,
   get started with sample tables, or when the user needs data to explore.
 ---
@@ -9,6 +10,20 @@ description: >
 # Load Sample Data
 
 Copy sample tables from `bigquery-public-data` into the user's dataset using `bq cp`. All copied tables are prefixed with `sample_` so they can be easily identified and cleaned up later.
+
+## Only on BigQuery
+
+The samples are copied from Google's public BigQuery datasets, which only a BigQuery project
+can reach. Check the engine first:
+
+```bash
+echo "${REVOS_WAREHOUSE_ENGINE:-bigquery}"
+```
+
+On `postgres` or `mssql`, stop and tell the user: sample data can't be loaded from here on
+their warehouse. Their data arrives through their own loading process (their ETL, or
+`revos sources create` where the install offers sources); for a few rows to try dbt and cubes
+with, a CSV in `dbt/seeds/` loaded with `dbt seed` lands in their schema.
 
 ## Environment
 

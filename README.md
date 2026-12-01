@@ -17,8 +17,8 @@ a project with `revos init`.
 | Skill | What it does |
 |---|---|
 | [`create-connections`](data-engineering/skills/create-connections) | Author a RevOS Connection YAML to sync a Source into the warehouse. |
-| [`load-sample-data`](data-engineering/skills/load-sample-data) | Populate a BigQuery dataset with sample data via `bq cp`. |
-| [`explore-lakehouse`](data-engineering/skills/explore-lakehouse) | Inspect the BigQuery lakehouse — datasets, schemas, sample rows, null rates. |
+| [`load-sample-data`](data-engineering/skills/load-sample-data) | Populate a BigQuery dataset with sample data via `bq cp` (BigQuery projects only). |
+| [`explore-lakehouse`](data-engineering/skills/explore-lakehouse) | Inspect the warehouse — BigQuery, Postgres or SQL Server — tables, schemas, sample rows, null rates; and the engine's SQL dialect the other skills write in. |
 | [`create-dbt-transformations`](data-engineering/skills/create-dbt-transformations) | Build dbt silver/gold models and declare raw sources. |
 | [`create-cubes`](data-engineering/skills/create-cubes) | Generate Cube.dev cube definitions from dbt gold models. |
 | [`query-semantic-model`](data-engineering/skills/query-semantic-model) | Run a Cube.js query and render the result inline as a table / chart. |
