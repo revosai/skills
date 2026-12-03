@@ -47,7 +47,7 @@ nothing.
 // List / get / named reads — `params` for query-string filters, `body` for a named read that takes one
 api_read  { "resource": "segments", "params": { "filter": "name == \"Enterprise accounts\"" } }
 api_read  { "resource": "segments", "id": "<segment id>" }
-api_read  { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
+api_read  { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,dimensions.granularities,segments.name,segments.description" } }
 api_read  { "resource": "cubes", "method": "query",
             "body": { "query": { "dimensions": ["crm_deals.stage"], "limit": 20 } } }
 
@@ -74,7 +74,7 @@ Read the catalogue first, then the root's members:
 
 ```json
 { "resource": "cubes", "method": "meta", "params": { "fields": "name,title,description", "pageSize": 100 } }
-{ "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_companies\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
+{ "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_companies\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,dimensions.granularities,segments.name,segments.description" } }
 ```
 
 That read gives you the members (always written

@@ -32,7 +32,7 @@ thinks in terms of a named metric, or wants the number a card shows.
 
 ```json
 api_read { "resource": "cubes", "method": "meta", "params": { "fields": "name,title,description,type", "pageSize": 100 } }
-api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.aggType,measures.format,measures.title,measures.aliasMember,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
+api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.aggType,measures.format,measures.title,measures.aliasMember,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,dimensions.granularities,segments.name,segments.description" } }
 ```
 
 The app lists measures of **source cubes only**. Leave out:
