@@ -239,3 +239,18 @@ does it. Quote `metadata.error.message` verbatim when the fix involves a
 third party — a paraphrased vendor error is worse than useless when the
 user takes it to that vendor's support. Name the row by `objectName`, not
 by id. Don't dump `input` or `result`.
+
+Then end with a question offering what you can do about it, even when they
+only asked why or said to run nothing (offering runs nothing):
+
+- the cause can be cleared by running or syncing something (a related record
+  not pushed yet, a value since fixed, a passing error): offer that run, or
+  to wait and check;
+- someone has to change data first: offer to sync, run again and check once
+  they have;
+- only another system's administrators can change it: offer to write them
+  the message, with the ids and the error, not to run it again now.
+
+A required value reported missing may be a related record not pushed yet:
+check the input and mapping ([references/debug.md](references/debug.md))
+before you say which of these it is.
