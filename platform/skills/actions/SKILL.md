@@ -240,7 +240,8 @@ third party — a paraphrased vendor error is worse than useless when the
 user takes it to that vendor's support. Name the row by `objectName`, not
 by id. Don't dump `input` or `result`.
 
-Then end with a question offering what you can do about it, even when they
+A failure a later run has already cleared gets no offer: say it is resolved.
+Otherwise end with a question offering what you can do about it, even when they
 only asked why or said to run nothing (offering runs nothing):
 
 - the cause can be cleared by running or syncing something (a related record
