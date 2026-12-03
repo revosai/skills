@@ -76,7 +76,8 @@ Keep the returned `id`. It is your undo.
 
 ## 6. Verify
 
-1. `meta` with `filter: "name == \"crm_tickets\""`. An error means the org's
+1. `meta` with `filter: "name == \"crm_tickets\""` and
+   `fields: "name,joins,measures.name,dimensions.name,dimensions.type"`. An error means the org's
    model no longer compiles (it reads only "failed with status 500").
    **Delete the cube at once**
    (`api_delete { "resource": "cubes", "id": "<new id>" }`), confirm `meta`
