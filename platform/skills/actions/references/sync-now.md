@@ -33,7 +33,7 @@ the source system's cube for that record type: for a HubSpot deal,
 — the business cube, not an internal one (`[Table] …`, `[Scores] …`,
 `[Segment] …`, `model_stream_…`). Read its primary-key dimension, the one `meta`
 marks `primaryKey: true`, from
-`api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"<cube>\"" } }`.
+`api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"<cube>\"", "fields": "dimensions.name,dimensions.type,dimensions.primaryKey" } }`.
 Then one exact query:
 
 ```json
