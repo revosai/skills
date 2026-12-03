@@ -83,7 +83,7 @@ the member keys in `fields`:
 {
   "resource": "cubes",
   "method": "meta",
-  "params": { "filter": "name == \"gold_order_items_enriched\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" }
+  "params": { "filter": "name == \"gold_order_items_enriched\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,dimensions.granularities,segments.name,segments.description" }
 }
 ```
 
