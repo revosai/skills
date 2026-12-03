@@ -13,7 +13,9 @@ api_read { "resource": "cubes", "method": "meta", "params": { "fields": "name,ti
 ```
 
 Then read the root's compiled definition, `meta` filtered to the cube
-(`"filter": "name == \"crm_companies\""`). It gives the member names and
+(`"filter": "name == \"crm_companies\""`) with
+`"fields": "name,meta,joins,measures.name,measures.type,dimensions.name,dimensions.type,dimensions.primaryKey"`.
+It gives the member names and
 types, the dimension with `primaryKey: true`, and `meta.nameDimension` when
 the cube declares one. Note the primary key and the name dimension.
 

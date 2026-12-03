@@ -28,7 +28,7 @@ resource:
 |---|---|
 | `api_read { "resource": "cubes", "params": { "fields": "id,name,updatedAt" } }` | list the stored definitions |
 | `api_read { "resource": "cubes", "id": "<cube id>" }` | one stored definition, under `definition` |
-| `api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"" } }` | the **compiled** cube as the org can query it |
+| `api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,joins,measures.name,measures.type,dimensions.name,dimensions.type" } }` | the **compiled** cube as the org can query it |
 | `api_write { "resource": "cubes", "data": { "name", "definition" } }` | create |
 | `api_write { "resource": "cubes", "id": "<cube id>", "data": { "definition" } }` | update |
 | `api_delete { "resource": "cubes", "id": "<cube id>" }` | delete |
@@ -57,7 +57,7 @@ So every write follows the same loop:
 1. **Keep the before-state.** For an edit, hold the full current
    `definition` you just read. For a create, remember the new id.
 2. **Write.**
-3. **Verify at once** with `meta` filtered to the cube's name. An error
+3. **Verify at once** with `meta` filtered to the cube's name, with `fields`. An error
    there means the org's model no longer compiles. **Restore immediately**:
    write the saved definition back, or delete the cube you just created.
    Then tell the user what happened, and don't keep editing on a broken
