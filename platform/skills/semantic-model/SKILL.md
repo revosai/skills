@@ -52,8 +52,8 @@ like any other, so project it down rather than pulling the whole document:
 }
 ```
 
-That is the whole catalogue at a few kilobytes — cheap to read and choose
-from. `pageSize` defaults to 100 and goes up to 1000 for `meta`; if the
+That is the whole catalogue, far smaller than the definitions in it: read it
+once and choose from it. `pageSize` defaults to 100 and goes up to 1000 for `meta`; if the
 response carries a
 `metadata.nextPageToken`, pass it back as `params.pageToken` for the rest.
 
@@ -76,16 +76,20 @@ each record's latest `points` out of `total_points`, its `score` band
 table's rows come from. The table's view has the same members as
 `scores__<member>`.
 
-Then pull the full definition of the cube(s) the question needs, by dropping
-`fields` and filtering to them:
+Then read the members of the cube the question needs: filter to it, and name
+the member keys in `fields`:
 
 ```json
 {
   "resource": "cubes",
   "method": "meta",
-  "params": { "filter": "name == \"gold_order_items_enriched\"" }
+  "params": { "filter": "name == \"gold_order_items_enriched\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" }
 }
 ```
+
+A whole definition runs to tens of kilobytes, mostly SQL and display flags, so
+never drop `fields`. Read one cube at a time, and a second one only when the
+question needs its members; `joins` names the candidates.
 
 That returns the exact `measures`, `dimensions` (with time granularities where
 relevant), `segments`, and `joins` you can reference — always addressed as
@@ -101,7 +105,7 @@ way in.
 
 If the user's question is purely about discovery — "what's in my semantic
 model", "what can I query", "list the cubes/datasets" — stop here: summarize
-the cubes (and their fields, if you pulled a full definition) in prose or a
+the cubes (and their fields, if you read a cube's members) in prose or a
 short table, and skip Steps 3–6. Don't run a query the user didn't ask for.
 
 Never hardcode or guess a member name. If the question can't be answered from

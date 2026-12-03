@@ -32,7 +32,7 @@ thinks in terms of a named metric, or wants the number a card shows.
 
 ```json
 api_read { "resource": "cubes", "method": "meta", "params": { "fields": "name,title,description,type", "pageSize": 100 } }
-api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"" } }
+api_read { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.aggType,measures.format,measures.title,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
 ```
 
 The app lists measures of **source cubes only**. Leave out:
@@ -41,8 +41,7 @@ The app lists measures of **source cubes only**. Leave out:
   names; each such measure's `aliasMember` points at the original;
 - generated cubes, marked `meta.abConnectionId: "revos"` — segment
   snapshots (`segment_…`) and tables' own columns (`model_stream_…`).
-  `meta` can't be projected with `fields`; it's on the full record you read
-  for a candidate cube anyway.
+  Add `meta` to `fields` to see it.
 
 Per measure, what the catalogue shows:
 

@@ -47,7 +47,7 @@ nothing.
 // List / get / named reads — `params` for query-string filters, `body` for a named read that takes one
 api_read  { "resource": "segments", "params": { "filter": "name == \"Enterprise accounts\"" } }
 api_read  { "resource": "segments", "id": "<segment id>" }
-api_read  { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"" } }
+api_read  { "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_deals\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
 api_read  { "resource": "cubes", "method": "query",
             "body": { "query": { "dimensions": ["crm_deals.stage"], "limit": 20 } } }
 
@@ -70,14 +70,14 @@ it's genuinely ambiguous. Don't change the root after creation — the API
 won't stop you, but everything built on the segment assumes it; make a new
 segment instead.
 
-Read the catalogue first, then the root's full definition:
+Read the catalogue first, then the root's members:
 
 ```json
 { "resource": "cubes", "method": "meta", "params": { "fields": "name,title,description", "pageSize": 100 } }
-{ "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_companies\"" } }
+{ "resource": "cubes", "method": "meta", "params": { "filter": "name == \"crm_companies\"", "fields": "name,title,meta,joins,measures.name,measures.type,measures.description,dimensions.name,dimensions.type,dimensions.description,dimensions.primaryKey,segments.name,segments.description" } }
 ```
 
-The full definition gives you the members (always written
+That read gives you the members (always written
 `<cube>.<member>`), each dimension's `type`, which dimension has
 `primaryKey: true`, `meta.nameDimension` when the cube declares one, and the
 cube's `joins`. Never guess a member name — they're per-organization.
