@@ -1,15 +1,12 @@
 ---
 name: flows
 description: >
-  Work RevOS Flows and Flow runs through the RevOS MCP server: propose a plan
-  from a flow's standard operating procedure and the record's data, start the
-  Flow run once the person agrees, do its current step, journal, wait for a
-  person or a date, change the plan, and close it with an outcome. Use this in
-  every Flow run session, and whenever the user wants to start, check, change,
-  pause or finish a flow ("start the onboarding flow for <company>", "what's up
-  with <company>?", "what's waiting for me?", "I've done my part", "skip that
-  step"), even if they never say the word "flow". Read it before the first api_write on
-  `flows` or `flow-runs`.
+  RevOS Flows and Flow runs: propose a plan from a flow's procedure and the
+  record's data, start the run once agreed, do its current step, journal, wait
+  for a person or a date, change the plan, close with an outcome. Use in every
+  Flow run session and whenever the user starts, checks or finishes a flow
+  ("what's waiting for me?", "I've done my part"). Read before the first
+  api_write on `flows` or `flow-runs`.
 ---
 
 # Flows
