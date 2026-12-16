@@ -1,17 +1,11 @@
 ---
 name: cubes
 description: >
-  Read, create, edit, and delete the cube definitions behind an org's RevOS
-  semantic model, through the RevOS MCP server. Use this whenever the user
-  wants to change what the semantic model contains, even if they never say
-  "cube": model a new table or source stream ("make HubSpot tickets
-  queryable"), add or fix a dimension or measure ("add a revenue sum", "the
-  close date should be a time field"), join two cubes ("link deals to
-  companies"), rename or remove a field, delete a cube, see how a cube is
-  defined ("show me the SQL behind crm_deals"), or find out why the semantic
-  model or a table suddenly fails to load. Read it before any api_write or
-  api_delete on the `cubes` resource. For answering business questions from
-  the data, use semantic-model instead; for audiences, use segments.
+  Create, edit, delete or read the cube definitions behind the semantic model:
+  model a new source ("make HubSpot tickets queryable"), add or fix a measure
+  or dimension, join cubes, rename or remove a field, or find why the model
+  fails to load. Read before any api_write or api_delete on `cubes`. Business
+  questions are `semantic-model`; audiences are `segments`.
 ---
 
 # Cubes

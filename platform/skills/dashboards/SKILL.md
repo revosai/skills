@@ -1,16 +1,11 @@
 ---
 name: dashboards
 description: >
-  Read, build, and fix RevOS dashboards of metric cards through the RevOS MCP
-  server. A card is one metric (a numeric measure), counted over a segment's
-  rows or the card's own conditions, optionally broken down by a dimension.
-  Use this whenever the user wants to see what's on a dashboard ("what's on
-  our sales dashboard", "what does the pipeline card show"), put a metric or
-  KPI on one ("add open pipeline to the board", "add revenue by stage as a
-  donut"), change, reorder, move, or remove a card, create, rename, or delete
-  a dashboard, or asks why a card shows "unavailable" or a number that looks
-  wrong — even if they never say "dashboard" or "card". Read it before the
-  first api_write or api_delete on `dashboards` or `dashboard-cards`.
+  RevOS dashboards of metric cards (one measure over a segment or conditions,
+  optionally by a dimension). Use to see, add, change, move or remove cards
+  ("add open pipeline to the board"), create, rename or delete a dashboard, or
+  explain a card showing "unavailable" or a wrong number. Read before the first
+  api_write or api_delete on `dashboards` or `dashboard-cards`.
 ---
 
 # Dashboards

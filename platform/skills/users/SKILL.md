@@ -1,16 +1,11 @@
 ---
 name: users
 description: >
-  Find out who you are talking to in RevOS — the person's user id, email,
-  name and role in the organization — through the RevOS MCP server, and use
-  it to answer questions about "my" things: "my deals", "my pipeline", "my
-  accounts", "deals I own", "tasks assigned to me", "what's on my plate". Use
-  this before answering any question whose answer depends on who is asking,
-  when the user asks "who am I" or "what's my role", and before filtering
-  any query by an owner, assignee or sales rep meaning the asker. It only
-  ever describes the asker: looking up a colleague is not possible here.
-  Read it again for every message that says "my": the author may have
-  changed.
+  Who you are talking to in RevOS: their user id, email, name and role. Use
+  before answering anything about "my" things ("my deals", "assigned to me"),
+  "who am I", or filtering by an owner or rep meaning the asker; read it again
+  for every message that says "my". It only describes the asker, never a
+  colleague.
 ---
 
 # Users
