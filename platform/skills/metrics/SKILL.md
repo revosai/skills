@@ -1,17 +1,11 @@
 ---
 name: metrics
 description: >
-  Find and explore RevOS metrics — the measures of the org's semantic model,
-  as the app's Metrics page lists them — through the RevOS MCP server: which
-  metrics exist, what each one aggregates and how it's formatted, which
-  tables, segments, and dashboard cards use it, and what its value is right
-  now, counted over a segment or a few conditions and optionally broken down
-  by a dimension. Use this whenever the user asks "what metrics do we have",
-  "is there a metric for win rate / ARR / open pipeline", "where is this
-  metric used", "what's open pipeline for the EMEA segment", "deal amount by
-  stage", or wants a metric's value the same way a dashboard card would show
-  it — even if they never say "metric". For putting a metric on a dashboard,
-  use the dashboards skill; it builds on this one.
+  RevOS metrics, the semantic model's measures as the Metrics page lists them:
+  which exist ("is there a metric for win rate?"), what each aggregates, where
+  it's used, and its value now over a segment or conditions, optionally by a
+  dimension, as a dashboard card would show it. Putting one on a dashboard is
+  `dashboards`.
 ---
 
 # Metrics

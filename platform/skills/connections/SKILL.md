@@ -1,17 +1,12 @@
 ---
 name: connections
 description: >
-  See, check, and sync RevOS connections — the pipelines that pull a source
-  system (HubSpot, NetSuite, Salesforce) into RevOS's warehouse — through
-  the RevOS MCP server. Use this whenever the user wants a source system
-  synced into RevOS ("sync HubSpot", "refresh the NetSuite data", "pull the
-  latest from the CRM"), asks whether data is up to date or when it last
-  synced, asks which connections exist or what one syncs, or wants a
-  connection or source deleted. Read it before the first api_write on
-  `connections`, before an api_delete on `connections` or `sources`, and
-  whenever another skill says to sync a connection. Pushing a row out to
-  another system ("sync this deal to NetSuite") is an action: the `actions`
-  skill.
+  RevOS connections, the pipelines that pull a source system (HubSpot,
+  NetSuite, Salesforce) into RevOS. Use to sync one ("sync HubSpot", "refresh
+  the data"), check freshness or what one syncs, or delete one. Read before
+  api_write on `connections`, api_delete on `connections` or `sources`, and
+  when another skill says to sync. Pushing a row out to another system is
+  `actions`.
 ---
 
 # Connections

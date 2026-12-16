@@ -1,16 +1,11 @@
 ---
 name: tables
 description: >
-  Create, read, edit, and delete RevOS tables (scoring models), and scope
-  their rows with a segment, through the RevOS MCP server. A table's rows
-  come from a cube, and its columns are read from cubes, stored in RevOS, or
-  filled by actions. Use this whenever the user wants a table or list in
-  RevOS ("make a table of our companies", "a table of the stalled deals"),
-  wants to add, change, rename, hide, or remove a column, pull a field from
-  a related object into a table ("add the company's industry to the deals
-  table"), add an action column, see how a table is built, or delete a
-  table, even if they never say the word "table". Read it before the first
-  api_write or api_delete on the `tables` or `table-views` resource.
+  Create, read, edit and delete RevOS tables (scoring models): rows from a
+  cube, columns from cubes, stored in RevOS or filled by actions. Use to make a
+  table ("a table of the stalled deals"), add, change, hide or remove a column,
+  pull a related object's field in, add an action column, or delete a table.
+  Read before the first api_write or api_delete on `tables` or `table-views`.
 ---
 
 # Tables

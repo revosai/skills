@@ -1,18 +1,12 @@
 ---
 name: actions
 description: >
-  Inspect, run, and debug RevOS actions — the operations an integration
-  performs per table row (sync a company to NetSuite, enrich a contact, push
-  a deal to HubSpot) — and their runs, through the RevOS MCP server. Use this
-  whenever something failed, did not sync, or came out wrong ("why didn't
-  this deal reach NetSuite?", "the sync is red", "how many deals have a
-  sync error?", "what does this error mean?"), when the user wants to see
-  which actions exist or what an action column did, wants an action run or
-  re-run for some or all rows, or wants one record synced right now from an
-  id or a link ("sync this deal", "push this company now") — even if they never say the word "action".
-  Read it before the first api_read or api_write on the `action-runs`
-  resource. Syncing a source system into RevOS ("sync HubSpot", "is our
-  data up to date?") is the `connections` skill.
+  RevOS actions (what an integration does per table row: sync a company to
+  NetSuite, push a deal to HubSpot) and their runs. Use when something failed
+  or didn't sync ("why didn't this deal reach NetSuite?", "what does this error
+  mean?"), to list actions, run or re-run them, or sync one record now. Read
+  before the first api_read or api_write on `action-runs`. Syncing a source
+  into RevOS is `connections`.
 ---
 
 # Actions
