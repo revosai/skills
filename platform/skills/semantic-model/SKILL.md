@@ -51,8 +51,8 @@ titled `[Table] …` or `[Segment] …` (names `model_stream_…___local`,
 `segment_…`), views of tables are named `model_…`, and others stand out by a
 sparse description or a mechanical name. The exception is a scored table's
 `[Scores] …` cube (`model_stream_…___scores`): query it for anything about a
-score. It holds each record's latest `points` out of `total_points`, its
-`score` band (`low`, `medium`, `high`) and `scored_at`, in all and per group
+score. It holds each record's latest `points`, its `score`
+band (`low`, `medium`, `high`) and `scored_at`, in all and per group
 and feature (members named after their ids, titled by name), and joins the cube
 the table's rows come from; the table's view has the same members as
 `scores__<member>`.
