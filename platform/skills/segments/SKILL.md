@@ -265,10 +265,10 @@ the table has scoring features. Its members:
 
 | Member | Type | What |
 |---|---|---|
-| `points`, `total_points` | number | the record's points, out of the most it could get |
+| `points` | number | the record's points |
 | `score` | string | its band: `low`, `medium` or `high` |
 | `scored_at` | time | when it was scored |
-| `group_<group id, - → _>_points`, `…_total_points`, `…_score` | | the same for one group of features |
+| `group_<group id, - → _>_points`, `…_score` | | the same for one group of features |
 | `feature_<feature id, - → _>_points`, `…_score` | | the same for one feature |
 
 Group and feature members are named after the **id**, so a rename doesn't
@@ -284,8 +284,8 @@ view, the org's model stops compiling.
   cube `model_stream_…___local` for a table that stores its own `id`
   column. Not the scores cube: a record with no recent score isn't in it.
 - **`cubes`**: the root, then `{ "joinPath": "<root>.model_stream_…___scores" }`.
-- **Thresholds are in points**, and `total_points` is the scale. Query the
-  distribution (`points` and `total_points`, or a count by `score`) before
+- **Thresholds are in points**. Query the distribution (min and max of
+  `points`, or a count by `score`) before
   picking a number the user gave as a percentage, and say what it means in
   points.
 - "Low score" without a number usually means `score` `EQUAL` `low`.
