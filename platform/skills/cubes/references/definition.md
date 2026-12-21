@@ -3,7 +3,9 @@
 A stored `definition` is a Cube.js cube written in Cube's YAML-style keys:
 snake_case, with `sql_table`, `primary_key`, and `refresh_key`. Write it the
 way the org's existing cubes are written. Get one by id and copy its
-conventions (dataset, quoting, `refresh_key`) before inventing your own.
+conventions (dataset, quoting) before inventing your own. The `refresh_key`
+is the exception: write it as *Top level* says, whatever the existing cubes
+use.
 
 ```json
 {
@@ -12,7 +14,7 @@ conventions (dataset, quoting, `refresh_key`) before inventing your own.
   "description": "One row per CRM deal.",
   "sql_table": "analytics.crm_deals",
   "data_source": "default",
-  "refresh_key": { "sql": "SELECT MAX(_airbyte_extracted_at) FROM analytics.crm_deals" },
+  "refresh_key": { "sql": "SELECT MAX(last_modified_time) FROM `analytics.__TABLES__` WHERE table_id IN ('crm_deals')" },
   "meta": { "abConnectionId": "<connection id>", "abStreamName": "deals" },
   "dimensions": {
     "id":         { "sql": "${CUBE}.`id`", "type": "string", "primary_key": true, "public": true },
@@ -45,9 +47,29 @@ conventions (dataset, quoting, `refresh_key`) before inventing your own.
   from `api_read { "resource": "connections" }`. Use `sql` with a `SELECT`
   instead only when the cube really needs a derived query.
 - **`data_source`**: `"default"`.
-- **`refresh_key`**: tells Cube when the data changed. For Airbyte-landed
-  tables, use `MAX(_airbyte_extracted_at)` over the table, as the existing
-  cubes do.
+- **`refresh_key`**: tells Cube when the data changed. Cube runs its SQL on
+  every cache check, so it must be cheap.
+  - **BigQuery** (backtick quoting, `sql_table` is `<dataset>.<table>`):
+    ``SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__` WHERE table_id IN ('<table>', …)``,
+    as in the example. List every table of the dataset that the cube's SQL
+    names: its `sql_table`, and any table in its `sql` or in a dimension's or
+    measure's subquery. Leave out tables reached only through a join: Cube
+    checks the joined cube's own key.
+  - Don't use `MAX(_airbyte_extracted_at)` on BigQuery, and don't copy it
+    from an existing cube. Each check is billed at least 10 MB per table,
+    and over a view it computes the whole view. A `__TABLES__` key is billed
+    0 bytes.
+  - List only base tables, such as a connection's streams. A view's
+    `last_modified_time` moves only when its definition changes, so a key
+    on a view never resets the cache. If the cube reads something that
+    isn't a stream, such as a dbt `gold_` model, you can't see what it's
+    built from: copy the table list from another cube's `__TABLES__` key
+    over the same model, or ask the user. Such orgs usually manage their
+    cubes as code (SKILL.md).
+  - An `every` next to the `sql` sets how often Cube checks: keep it. Leave
+    a key that is only `every` as it is.
+  - **Postgres or SQL Server**: `MAX(_airbyte_extracted_at)` over the
+    cube's table, quoted the way the org's cubes quote.
 - **`meta`**: `abConnectionId` and `abStreamName` mark the connection and
   stream a cube reads. The RevOS UI uses them for the source icon and for
   table enrichment, so set them when the cube reads a connection's stream.
