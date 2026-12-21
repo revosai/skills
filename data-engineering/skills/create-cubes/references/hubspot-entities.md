@@ -92,7 +92,11 @@ joins:
     relationship: many_to_one
     sql: "${CUBE}.deal_id = ${<prefix>deals.id}"
 refresh_key:
-  sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<prefix>deals`"
+  sql: >-
+    SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+    WHERE table_id IN (
+      '<prefix>deals'
+    )
 ```
 
 ### Bridge cube: companies_to_tickets
@@ -222,7 +226,11 @@ joins:
     relationship: one_to_many
     sql: "${CUBE}.stage_id = ${<prefix>deals.properties_dealstage}"
 refresh_key:
-  sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<prefix>deal_pipelines`"
+  sql: >-
+    SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+    WHERE table_id IN (
+      '<prefix>deal_pipelines'
+    )
 ```
 
 Deals join to stages and pipelines:
@@ -287,5 +295,5 @@ measures:
 1. **ID type mismatches** — HubSpot IDs are sometimes integers, sometimes strings. Use `SAFE_CAST` when unsure (especially contacts_to_companies). Engagement IDs are always integers → always CAST to STRING.
 2. **JSON_VALUE_ARRAY vs JSON_QUERY_ARRAY** — use `JSON_VALUE_ARRAY` when the array contains scalar strings/ints (association IDs); use `JSON_QUERY_ARRAY` when the array contains JSON objects (deal_pipelines stages).
 3. **deal_pipeline_stages is derived** — uses `sql:` not `sql_table:`. Cannot be used in `revos cubes preview` diff against Airbyte-generated cubes.
-4. **engagements bridge refresh_key** — use the parent engagement table timestamp, not the contact/company/deal table.
+4. **engagements bridge refresh_key** — list the engagement table the bridge reads (`<prefix>engagements`), not the contact/company/deal tables it joins to; those cubes have their own keys. On BigQuery every key reads `__TABLES__` (see [bq-pk-fk-conventions.md](bq-pk-fk-conventions.md), section *refresh_key patterns*).
 5. **Prefix varies** — always confirm the actual prefix from the warehouse before writing cube files.

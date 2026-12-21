@@ -120,4 +120,4 @@ customer ──< salesorder
 2. **`entity` vs `company`** — contacts use `company`, but opportunities and sales orders use `entity` as the customer FK column.
 3. **PK column name is `id` (lowercase)** — not `internalId` or similar. Verify in INFORMATION_SCHEMA.
 4. **Subsidiary** — `customer.subsidiary` holds the subsidiary FK. If the schema has multiple subsidiaries, you may need a `subsidiary` cube joined via `subsidiary_id`.
-5. **No `_airbyte_extracted_at` guarantee** — some NetSuite streams use `lastModifiedDate` instead. Check actual column names before writing `refresh_key`.
+5. **No `_airbyte_extracted_at` guarantee** — some NetSuite streams use `lastModifiedDate` instead. On BigQuery this does not affect `refresh_key`, which reads `__TABLES__` metadata, not a column (see [bq-pk-fk-conventions.md](bq-pk-fk-conventions.md), section *refresh_key patterns*); on Postgres and SQL Server check actual column names before writing it.
