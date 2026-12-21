@@ -188,7 +188,7 @@ A column is a FK candidate if it matches `<entity>_id` where `<entity>` ≠ mode
 
 ## Timestamp Column Propagation (Gold Models)
 
-Every gold model **must** propagate at least one timestamp column so downstream cubes can use SQL-based `refresh_key` (see `create-cubes` skill). Priority:
+Every gold model **must** propagate at least one timestamp column. It gives the cube a time dimension (`_airbyte_extracted_at` is the one Airbyte column a cube exposes), and on Postgres and SQL Server it is what the cube's SQL `refresh_key` reads. On BigQuery the `refresh_key` reads `__TABLES__` metadata for the raw tables the model is built from and needs no column (see `create-cubes`, `references/bq-pk-fk-conventions.md`, section *refresh_key patterns*). Priority:
 
 1. An ingestion-time column on the raw table (e.g. Airbyte writes `_airbyte_extracted_at`) — propagate when present.
 2. `updated_at` / `modified_at` — CDC-friendly streams.
