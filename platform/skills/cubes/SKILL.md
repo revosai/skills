@@ -67,7 +67,7 @@ So every write follows the same loop:
 Writes need the **Developer** (or Admin) role. A 403 means the connected
 user doesn't have it, so say so rather than retrying.
 
-## Before the first write: two checks
+## Before the first write: three checks
 
 **What's generated, not stored?** `meta` lists the stored cubes plus what
 RevOS generates: a cube per table with stored columns or scores
@@ -81,6 +81,17 @@ shows the generated ones; creating a cube adds to them and removes nothing.
 **Are the cubes managed as code?** Some orgs ship cubes from a repo with the
 RevOS CLI (`revos apply`). An edit made here is overwritten on their next
 apply. If the user mentions a repo or the CLI, point them there instead.
+
+**Which `refresh_key`?** On BigQuery (the org's cubes quote with backticks),
+write
+``SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__` WHERE table_id IN ('<table>', …)``,
+listing every base table the cube's SQL names. Don't copy the key of the
+cube you took as a model: many stored cubes still have
+`MAX(_airbyte_extracted_at)`, which BigQuery bills on every cache check,
+while a `__TABLES__` key is free. If the cube you're *editing* has that old
+key, keep it, and offer in your report to switch it. Postgres and SQL Server
+do use `MAX(_airbyte_extracted_at)`. More in
+[references/definition.md](references/definition.md), *Top level*.
 
 ## Reading
 
