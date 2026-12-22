@@ -49,8 +49,9 @@ don't know a column's exact name, ask, or model it and let step 6 prove it.
   (`crm_tickets`), not a sentence.
 - Include:
   - a `title` and a one-line `description`;
-  - `sql_table`, `data_source: "default"`, and the `refresh_key` pattern the
-    other cubes use;
+  - `sql_table`, `data_source: "default"`, and a `refresh_key` written as
+    definition.md, *Top level*, says (on BigQuery a `__TABLES__` key on
+    the cube's tables), not copied from other cubes;
   - `meta.abConnectionId` and `meta.abStreamName` when it reads a stream.
 - Include the primary-key dimension (`primary_key: true`, `public: true`) and
   a `count` measure, always.

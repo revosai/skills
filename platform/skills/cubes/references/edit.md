@@ -21,7 +21,13 @@ your change applied.
    Tell the user what uses it before going ahead.
 3. **Apply only the requested change** to a copy of the current definition.
    Leave every other key exactly as it was, including `meta`,
-   `refresh_key`, and joins you weren't asked about.
+   `refresh_key`, and joins you weren't asked about. Two exceptions for
+   the `refresh_key` (definition.md, *Top level*):
+   - If your change makes the cube's SQL name a table that its `__TABLES__`
+     key doesn't list, add that table to the key.
+   - If the key is `MAX(_airbyte_extracted_at)` on BigQuery, tell the user
+     it is billed on every check and offer to switch it. Don't switch it
+     unasked.
 4. **Write the whole thing**:
    `api_write { "resource": "cubes", "id": "<cube id>", "data": { "definition": { …complete… } } }`.
    Don't send `name` unless you're renaming the cube (see below).
