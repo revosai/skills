@@ -338,7 +338,7 @@ custom brand icons the catalog does not cover. Malformed values cause
 
 1. If `create-dbt-transformations` was invoked (bridge model), it already validated dbt models. Otherwise run `dbt parse`.
 2. Verify physical tables exist in the warehouse (list the organization's tables with `explore-lakehouse`). If missing, document as pending.
-3. Verify generated cube files match conventions: flat YAML, correct naming, correct `sql_table`, all dimensions present, `refresh_key` included (on BigQuery: a `__TABLES__` key that lists no view — `bq ls <dataset>` shows each name's type), joins in both directions.
+3. Verify generated cube files match conventions: flat YAML, correct naming, correct `sql_table`, all dimensions present, `refresh_key` included (on BigQuery: a `__TABLES__` key where every name shows as `TABLE` in `bq ls -n 10000 <dataset>`; a view or a misspelled name gives no error, the key just never changes), joins in both directions.
 
 ---
 

@@ -90,6 +90,9 @@ Keep the returned `id`. It is your undo.
 3. If you added a join, query one member from each side together. Then
    compare the joined `count` with the cube's own `count`. A jump means the
    relationship is wrong (fan-out).
+4. On BigQuery, check that every `table_id` in the `refresh_key` is spelled
+   exactly as the table is in the cube's SQL (over a view: SKILL.md, step 5
+   of the write loop). A misspelled one gives no error.
 
 ## 7. Report
 

@@ -34,8 +34,12 @@ your change applied.
 5. **Verify** as in SKILL.md:
    - Run `meta` on the cube.
    - Run a 3-row query over the members you added or changed.
-   - If either fails, write the saved definition back, check that `meta`
-     compiles, and then tell the user.
+   - If you wrote or changed a `__TABLES__` key, check that every `table_id`
+     in it is spelled exactly as the table is in the cube's SQL (over a
+     view: SKILL.md, step 5 of the write loop). A misspelled one gives no
+     error.
+   - If `meta` or the query fails, write the saved definition back, check
+     that `meta` compiles, and then tell the user.
 6. **Read the cube back** and check that the stored `definition` has your
    change and kept everything else.
 

@@ -63,6 +63,11 @@ So every write follows the same loop:
    changed:
    `api_read { "resource": "cubes", "method": "query", "body": { "query": { "dimensions": ["crm_deals.stage"], "measures": ["crm_deals.count"], "limit": 3 } } }`.
    An error here names the bad column or expression. Fix it the same way.
+5. **Reread a `__TABLES__` `refresh_key` you wrote or changed.** The query
+   doesn't test it: a wrong name in the key gives no error, and the cube
+   serves old data for hours. The dataset and every `table_id` must be
+   spelled exactly as in the cube's SQL, case included (over a view: as in
+   the key or the answer you took them from).
 
 Writes need the **Developer** (or Admin) role. A 403 means the connected
 user doesn't have it, so say so rather than retrying.
