@@ -59,7 +59,11 @@ spec:
       type: time
 
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.gold_hubspot_companies`"
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'hubspot_companies'
+      )
 ```
 
 Notes:
@@ -68,7 +72,7 @@ Notes:
 2. The cube identifier is `hubspot_companies` (snake_case, no `gold_` prefix); `spec.sql_table` references `gold_hubspot_companies` (with `gold_` prefix), in backticks.
 3. The join references `${companies_deals}` — the snake_case identifier of a bridge cube defined in `cubes/companies-deals.yml`.
 4. Only `_airbyte_extracted_at` is exposed from Airbyte metadata, as `airbyte_extracted_at`.
-5. `spec.refresh_key.sql` uses the same fully qualified table name as `spec.sql_table`.
+5. Here `gold_hubspot_companies` is a dbt view over the raw table `hubspot_companies`, so `spec.refresh_key.sql` reads `__TABLES__` metadata for `hubspot_companies`, not for the view: a view's `last_modified_time` does not move when its data changes. Were the gold model built as a table, the key would list `gold_hubspot_companies` itself. See [Refresh Key Variants](#refresh-key-variants).
 6. `spec.meta.abConnectionId` ties this cube back to the Connection that ingests its raw data — get the id from `revos connections list --json`. Omit it for cubes built on purely local models with no upstream connection.
 7. `spec.meta.nameDimension` is the **short** name of the dimension that represents this entity's human-readable label — here `properties_name`, referenced as `${CUBE}.properties_name`. The dimension must exist under `spec.dimensions`. The frontend reads `meta.nameDimension` to pick the "name" column when this cube is added as a table. Omit `nameDimension` for cubes that don't have a single natural label (bridges, fact tables, event logs). `meta` currently allows only `abConnectionId` and `nameDimension`; omit the whole `meta` block if neither applies.
 
@@ -121,16 +125,14 @@ spec:
       type: time
 
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.gold_companies_deals`"
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'hubspot_deals'
+      )
 ```
 
-If the bridge model lacks `_airbyte_extracted_at`, omit that dimension and use:
-
-```yaml
-spec:
-  refresh_key:
-    every: 1 hour
-```
+The bridge view `gold_companies_deals` unpacks `hubspot_deals.companies`, so its key lists `hubspot_deals`. If the bridge model lacks `_airbyte_extracted_at`, omit that dimension; the key does not need it.
 
 ---
 
@@ -254,23 +256,79 @@ spec:
 
 SQL-based refresh keys are **required**. They ensure caches invalidate only when data actually changes, instead of on a fixed timer.
 
-Priority — use the first available timestamp column:
+On BigQuery the key reads `__TABLES__` metadata (0 bytes billed) for every raw table the cube reads; the rules for which tables to list, and why, are in [bq-pk-fk-conventions.md](bq-pk-fk-conventions.md), section *refresh_key patterns*. If the project generates its keys with a script, run the script instead of writing these by hand.
+
+```yaml
+# 1. Cube on a raw table (sql_table is the Airbyte table itself)
+spec:
+  sql_table: "`<dataset>.hubspot_owners`"
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'hubspot_owners'
+      )
+
+# 2. Cube on a dbt view: list the raw tables the view is built from
+#    (gold_hubspot_deals reads ref('silver_hubspot_deals') and
+#     ref('silver_hubspot_deal_pipelines'); those read
+#     source('bronze', 'hubspot_deals') and source('bronze', 'hubspot_deal_pipelines'))
+spec:
+  sql_table: "`<dataset>.gold_hubspot_deals`"
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'hubspot_deal_pipelines',
+        'hubspot_deals'
+      )
+
+# 3. A dimension's subquery reads another table: list it too
+spec:
+  sql_table: "`<dataset>.hubspot_companies`"
+  dimensions:
+    has_deal:
+      sql: >-
+        EXISTS (SELECT 1 FROM `<dataset>.hubspot_deals` d,
+                UNNEST(JSON_VALUE_ARRAY(d.companies)) AS company_id
+                WHERE company_id = ${CUBE}.id)
+      type: boolean
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'hubspot_companies',
+        'hubspot_deals'
+      )
+
+# 4. An existing every: next to the SQL is kept (how often Cube runs the check)
+spec:
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'jira_issues'
+      )
+    every: 3 hour
+```
+
+On Postgres and SQL Server (no `__TABLES__`, no per-byte billing), use the first available timestamp column of the cube's own table, in that engine's quoting:
 
 ```yaml
 # 1. Airbyte timestamp (preferred — present on all Airbyte sources)
 spec:
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<gold_model>`"
+    sql: 'SELECT MAX(_airbyte_extracted_at) FROM "<schema>"."<gold_model>"'
 
 # 2. CDC / update timestamp
 spec:
   refresh_key:
-    sql: "SELECT MAX(updated_at) FROM `<dataset>.<gold_model>`"
+    sql: 'SELECT MAX(updated_at) FROM "<schema>"."<gold_model>"'
 
 # 3. Insert-only fact table
 spec:
   refresh_key:
-    sql: "SELECT MAX(created_at) FROM `<dataset>.<gold_model>`"
+    sql: 'SELECT MAX(created_at) FROM "<schema>"."<gold_model>"'
 
 # 4. Last resort — ONLY when the table has no timestamp column at all
 # Add a comment explaining why:
@@ -278,8 +336,6 @@ spec:
   refresh_key:
     every: 1 hour  # no timestamp column available in this table
 ```
-
-`spec.refresh_key.sql` must reference the same fully qualified table as `spec.sql_table`.
 
 ### Common Mistakes
 
@@ -290,10 +346,14 @@ spec:
   refresh_key:
     every: 1 hour
 
-# GOOD — only invalidates when new rows arrive
+# GOOD — only invalidates when the tables under the cube change
 spec:
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<gold_model>`"
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        '<raw_table>'
+      )
 ```
 
 ```yaml
@@ -311,21 +371,42 @@ spec:
   name: my_cube
   sql_table: ...
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<gold_model>`"
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        '<raw_table>'
+      )
 ```
 
 ```yaml
-# BAD — refresh_key.sql references a different table than sql_table
+# BAD (BigQuery) — MAX over a column. Over the gold view it evaluates the whole
+# view on every check; over a table it is still billed at least 10 MB per table.
 spec:
-  sql_table: "`project.dataset.gold_orders`"
+  sql_table: "`<dataset>.gold_orders`"
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `project.dataset.gold_customers`"
+    sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.gold_orders`"
 
-# GOOD — same table in both
+# BAD (BigQuery) — the view itself in __TABLES__. Its last_modified_time changes
+# only when the view's definition is replaced, so the cache never resets on new data.
 spec:
-  sql_table: "`project.dataset.gold_orders`"
+  sql_table: "`<dataset>.gold_orders`"
   refresh_key:
-    sql: "SELECT MAX(_airbyte_extracted_at) FROM `project.dataset.gold_orders`"
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'gold_orders'
+      )
+
+# GOOD — the raw tables gold_orders is built from
+spec:
+  sql_table: "`<dataset>.gold_orders`"
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'shop_order_lines',
+        'shop_orders'
+      )
 ```
 
 ---

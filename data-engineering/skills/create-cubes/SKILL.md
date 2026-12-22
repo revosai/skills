@@ -70,7 +70,7 @@ Use the literal organization schema resolved in Phase 2, quoted the way the engi
 | `postgres` | `sql_table: '"<schema>"."gold_hubspot_companies"'` |
 | `mssql` | `sql_table: "[<schema>].[gold_hubspot_companies]"` |
 
-Apply the same fully qualified format in `refresh_key.sql`.
+Qualify tables the same way in `refresh_key.sql`.
 
 ---
 
@@ -108,7 +108,7 @@ Follow these phases in order. Do not skip ahead.
 
 1. Discover gold models via `find dbt/models/gold -name "*.sql"`.
 2. If none exist, stop and tell the user to create gold models first via `create-dbt-transformations`.
-3. Inspect 1-2 existing cube files in `cubes/` to detect conventions (`extends:`, `public:`, `refresh_key` style). Apply detected conventions to new cubes. Always use flat single-cube YAML (never `cubes:` or `views:` root).
+3. Inspect 1-2 existing cube files in `cubes/` to detect conventions (`extends:`, `public:`, `refresh_key` style). Apply detected conventions to new cubes. Always use flat single-cube YAML (never `cubes:` or `views:` root). Check whether the project generates refresh keys with a script (e.g. `scripts/sync_refresh_keys.py`, described in its CLAUDE.md or AGENTS.md); if so, Phase 8 runs it instead of writing keys by hand. On BigQuery, don't copy an existing `SELECT MAX(<column>)` key: keys there read `__TABLES__` (Phase 8, rule 6).
 4. If the user named a specific model, find it. If not found, stop.
 5. Otherwise list all discovered gold models and ask which should participate (Checkpoint 1).
 6. Keep the full discovered list available for connector search in Phase 3.
@@ -137,7 +137,9 @@ re-run `revos init`). Use this literal everywhere downstream; the references cal
 
 For each selected gold model, inspect columns and types. Use `explore-lakehouse` if needed.
 
-Check whether `_airbyte_extracted_at` exists (needed for `refresh_key` and as the only Airbyte dimension to expose).
+Check whether `_airbyte_extracted_at` exists (the only Airbyte column exposed as a dimension; on Postgres and SQL Server also the `refresh_key` column).
+
+On BigQuery, note whether each model is a view or a table (`bq ls <dataset>`), and for each view which raw tables it is built from (follow its `ref()`s down to the `source()`s): the `refresh_key` lists those raw tables (Phase 8, rule 6).
 
 ### Key Detection
 
@@ -262,8 +264,15 @@ Key rules:
 3. `sql_table` uses the fully qualified reference for the engine (table above) with `gold_` prefix.
 4. Every confirmed relationship gets joins in both directions.
 5. Bridge/junction cubes use `public: false`.
-6. Every cube **must** include a SQL-based `refresh_key`. Use `SELECT MAX(<timestamp_col>)` with columns in this priority: `_airbyte_extracted_at` (present on all Airbyte sources), `updated_at`/`modified_at` (CDC streams), `created_at` (insert-only facts). Only use `every: <interval>` as absolute last resort when **no timestamp column exists in the table** — add a YAML comment explaining why (e.g. `# no timestamp column available`).
-7. `refresh_key.sql` references the same table as `sql_table`.
+6. Every cube **must** include a SQL-based `refresh_key`.
+   - **BigQuery:** read table metadata, never the data: ``SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__` WHERE table_id IN ('<raw_table>', …)``.
+     - List every raw table the cube reads: the dataset tables named in `sql_table`, in the cube's `sql`, and in the `sql` of its dimensions, measures, segments and joins (a subquery in a dimension counts).
+     - A dbt model built as a view is replaced by the tables it is built from, following `ref()`/`source()`. A view's own `last_modified_time` changes only when its definition does. A dbt model built as a table is listed itself.
+     - Keep an `every:` next to the SQL.
+     - Never `SELECT MAX(_airbyte_extracted_at) FROM <dataset>.<table>`: over a view it evaluates the whole view on every check, and over a table it is still billed at least 10 MB per table. A `__TABLES__` query bills 0 bytes.
+     - Details and examples: [references/bq-pk-fk-conventions.md](references/bq-pk-fk-conventions.md), section *refresh_key patterns*.
+   - **Postgres and SQL Server:** `SELECT MAX(<timestamp_col>)` over the cube's own table, with columns in this priority: `_airbyte_extracted_at` (present on all Airbyte sources), `updated_at`/`modified_at` (CDC streams), `created_at` (insert-only facts). Only use `every: <interval>` as absolute last resort when **no timestamp column exists in the table** — add a YAML comment explaining why (e.g. `# no timestamp column available`).
+7. If the project generates refresh keys with a script (Phase 1), run it after writing the cube files instead of writing the keys by hand, then check that each new cube got one.
 8. Tag unvalidated joins with `# UNVALIDATED: <reason>`.
 9. For cubes derived from data ingested by a Connection (i.e. the gold model traces back to bronze tables produced by `revos apply` on a `Connection`), set `meta.abConnectionId: <connection-id>`. This groups cubes by their originating connection in the UI. Resolve the connection id with `revos connections list --json` — match by `spec.prefix` against the bronze table prefix the gold model reads from. Bridge / junction cubes built on top of connection-sourced models inherit the same `abConnectionId`. Cubes derived from purely local data (e.g. hand-written silver/gold models with no upstream connection) omit `abConnectionId`.
 10. For cubes whose rows have a natural human-readable label (companies, contacts, deals, tickets, users, projects, …), set `meta.nameDimension: <short-dimension-name>`. The value is the **short** dimension key (no `${CUBE}.` prefix and no cube-name prefix) — e.g. `properties_name`, `displayName`, `dealname`. The frontend uses this to pick the column shown as the entity's name when the cube is added as a table (see `useCubeFromMeta` in the frontend). Pick the dimension that a user would recognize as "the name of this thing"; if no such single column exists (pure join / bridge cubes, fact tables, event logs), omit `nameDimension`. The dimension must exist on this cube under `dimensions:`.
@@ -329,7 +338,7 @@ custom brand icons the catalog does not cover. Malformed values cause
 
 1. If `create-dbt-transformations` was invoked (bridge model), it already validated dbt models. Otherwise run `dbt parse`.
 2. Verify physical tables exist in the warehouse (list the organization's tables with `explore-lakehouse`). If missing, document as pending.
-3. Verify generated cube files match conventions: flat YAML, correct naming, correct `sql_table`, all dimensions present, `refresh_key` included, joins in both directions.
+3. Verify generated cube files match conventions: flat YAML, correct naming, correct `sql_table`, all dimensions present, `refresh_key` included (on BigQuery: a `__TABLES__` key that lists no view — `bq ls <dataset>` shows each name's type), joins in both directions.
 
 ---
 

@@ -114,7 +114,78 @@ sql: >
 
 ## refresh_key patterns
 
-Priority order for the timestamp column:
+On BigQuery a cube's key reads table metadata, never the data:
+
+```yaml
+refresh_key:
+  sql: >-
+    SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+    WHERE table_id IN (
+      '<raw_table_1>',
+      '<raw_table_2>'
+    )
+```
+
+**Why not `SELECT MAX(_airbyte_extracted_at) FROM <dataset>.<table>`.** Cube runs
+the key's SQL on every cache check.
+
+- Over a view (dbt gold models often are views), the check evaluates the whole
+  view. One gold view over NetSuite item tables scanned 86 MB per check.
+- Over a table it reads one column, but on-demand pricing bills at least 10 MB
+  for every table a query references.
+- A `__TABLES__` query bills 0 bytes. BigQuery does not answer it from its query
+  cache, so it always sees the latest change.
+- On Airbyte-synced tables, `last_modified_time` moves within minutes of the
+  newest `_airbyte_extracted_at` (the same sync writes both). Caches reset as
+  often as with the column key.
+
+**Which tables to list.**
+
+1. Every dataset table the cube's SQL names: `sql_table`, the cube's `sql`, and
+   the `sql` of its dimensions, measures, segments and joins. A dimension such as
+   ``EXISTS (SELECT 1 FROM `<dataset>.hubspot_deals` d WHERE …)`` reads
+   `hubspot_deals` on every query that uses it, so that table is listed too.
+2. A dbt model built as a **view** is never listed itself: its
+   `last_modified_time` changes when its definition is replaced, not when its
+   data does. List the tables it is built from instead. Follow its `ref()`s,
+   model by model, down to the `source()`s; a source's table in the warehouse is
+   its `identifier` if set, else its `name`.
+3. A dbt model built as a **table** (or incremental) is listed itself: dbt
+   rewrites it after its sources change. `bq ls <dataset>` shows which names are
+   tables and which are views.
+4. A view not built by dbt has no `ref()` to follow: list the tables its query
+   reads (`bq show --format=prettyjson <dataset>.<view>`, field `view.query`).
+5. Tables reached only through a join (`${other_cube}`) are not listed. That cube
+   has its own key, and Cube checks the key of every cube in a query.
+6. One name per line, sorted, so a diff shows which table was added or removed.
+
+**Other rules.**
+
+- An `every:` next to the SQL is kept: it sets how often Cube runs the check.
+
+  ```yaml
+  refresh_key:
+    sql: >-
+      SELECT MAX(last_modified_time) FROM `<dataset>.__TABLES__`
+      WHERE table_id IN (
+        'jira_issues'
+      )
+    every: 3 hour
+  ```
+
+- A cube that `extends` another and has no SQL of its own inherits that cube's
+  key: give it none.
+- The table list goes stale when a model's sources change or a cube's SQL names
+  another table. A project can generate the keys from dbt's `ref`/`source` graph
+  with a script that also has a `--check` mode for CI (e.g.
+  `scripts/sync_refresh_keys.py`, described in the project's CLAUDE.md or
+  AGENTS.md). If the project has one, run it after writing or changing a cube
+  instead of writing the key by hand.
+
+### Postgres and SQL Server
+
+There is no `__TABLES__` and no per-byte billing. Key on a timestamp column of
+the cube's own table, in that engine's quoting, in this priority:
 
 1. `_airbyte_extracted_at` — present on all Airbyte-synced tables
 2. `updated_at` / `modified_at` / `lastModifiedDate` — CDC streams
@@ -122,23 +193,17 @@ Priority order for the timestamp column:
 4. `every: 1 hour` — only when **no timestamp column exists**, with a YAML comment
 
 ```yaml
-# Pattern 1 (preferred):
+# Pattern 1 (preferred), Postgres:
 refresh_key:
-  sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<table>`"
+  sql: 'SELECT MAX(_airbyte_extracted_at) FROM "<schema>"."<table>"'
 
 # Pattern 4 (last resort):
 refresh_key:
   every: 1 hour  # no timestamp column available in this table
 ```
 
-For derived cubes (`sql:` based, not `sql_table:`), the refresh key should
-reference the **underlying source table**, not the derived view:
-
-```yaml
-# Bridge cube derived from deals:
-refresh_key:
-  sql: "SELECT MAX(_airbyte_extracted_at) FROM `<dataset>.<prefix>deals`"
-```
+For derived cubes (`sql:` based, not `sql_table:`), the key reads the
+**underlying source table**, not the derived view.
 
 ---
 
